@@ -16,10 +16,10 @@
   header { background: radial-gradient(900px 260px at 88% -40%, rgba(33,160,56,.55), transparent 62%), linear-gradient(135deg, #0A2519, #0E2F22 55%, #12402C);
            border-bottom: 3px solid var(--green); color: #fff; }
   .hero-r { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-  .acts { display: flex; gap: 8px; }
-  .acts button { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 7px 14px; cursor: pointer; border: 1px solid rgba(255,255,255,.35);
+  .hdr-acts { display: flex; gap: 8px; }
+  .hdr-acts button { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 7px 14px; cursor: pointer; border: 1px solid rgba(255,255,255,.35);
                  background: rgba(255,255,255,.08); color: #fff; transition: background .15s; }
-  .acts button:hover { background: rgba(255,255,255,.18); } .acts button.primary { background: var(--green); border-color: var(--green); } .acts button.primary:hover { background: #1B8B30; }
+  .hdr-acts button:hover { background: rgba(255,255,255,.18); } .hdr-acts button.primary { background: var(--green); border-color: var(--green); } .hdr-acts button.primary:hover { background: #1B8B30; }
   header .wrap { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 22px; padding-bottom: 16px; flex-wrap: wrap; }
   .brand { font-size: 12px; font-weight: 600; color: var(--green-2); letter-spacing: .06em; text-transform: uppercase; }
   h1 { margin: 2px 0 0; font-size: 24px; font-weight: 700; color: #fff; letter-spacing: -.01em; }
@@ -45,10 +45,12 @@
          background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
   .ddp { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(14,47,34,.15);
          padding: 8px; width: 260px; max-height: 360px; overflow: auto; }
-  .ddp label { display: flex; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+  .f .ddp label { display: flex; gap: 8px; align-items: center; padding: 5px 6px; margin: 0; border-radius: 6px; font-size: 13px; font-weight: 400; color: var(--ink);
+                 text-transform: none; letter-spacing: normal; cursor: pointer; }
   .ddp label:hover { background: var(--green-bg); }
   .ddp .acts { display: flex; gap: 8px; padding: 4px 4px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
-  .ddp .acts button { font: inherit; font-size: 12px; border: 1px solid #CFD8D2; background: #fff; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+  .ddp .acts button { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid #CFD8D2; background: #fff; color: var(--ink); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  .ddp .acts button:hover { background: var(--green-bg); border-color: var(--green-2); }
   input[type=checkbox] { accent-color: var(--green); }
   .peer-note { font-size: 12px; color: var(--amber); margin-top: 2px; }
   .jump { display: flex; gap: 14px; justify-content: flex-end; font-size: 13px; padding-bottom: 6px; }
@@ -136,7 +138,7 @@
   footer { color: var(--faint); font-size: 12px; padding: 4px 0 30px; }
   a { color: var(--green); }
   @media (max-width: 860px) { .insights { grid-template-columns: 1fr; } .hero-r { align-items: flex-start; } .row2 { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr 1fr; } .wrap { padding: 0 14px; } .jump { display: none; } .heat col.rh { width: 84px; } }
-  @media print { .acts, .ddp { display: none !important; } .card { animation: none; box-shadow: none; } .bar .b { animation: none; }
+  @media print { .hdr-acts, .ddp { display: none !important; } .card { animation: none; box-shadow: none; } .bar .b { animation: none; }
     header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .filters { position: static; } .tip, .jump, .more { display: none; } body { background: #fff; } .card { break-inside: avoid; } }
 </style>
@@ -150,7 +152,7 @@
   </div>
   <div class="hero-r">
     <div class="when">{{ nice_day(r.day) }} · Live rates from the banks' official websites</div>
-    <div class="acts"><button type="button" id="btnCopy" title="Copy a short text summary for e-mail or chat">Copy summary</button><button type="button" class="primary" id="btnPrint" title="Print or save as PDF">Print / PDF</button></div>
+    <div class="hdr-acts"><button type="button" id="btnCopy" title="Copy a short text summary for e-mail or chat">Copy summary</button><button type="button" class="primary" id="btnPrint" title="Print or save as PDF">Print / PDF</button></div>
   </div>
 </div></header>
 
@@ -345,7 +347,9 @@
     } else {
       const last = M.sber_last && M.sber_last.rate[S.slab][S.tenor];
       k = [
-        ['', 'Sberbank rate', '<span class="v na" style="font-size:inherit">Not read today</span>', last != null ? `last verified ${pct(last)} (${esc(M.sber_last.effective)})` : 'no current rate'],
+        M.sber_available
+          ? ['', 'Sberbank rate', '<span class="v na" style="font-size:inherit">No rate here</span>', 'Sberbank publishes no single rate for this slab and period']
+          : ['', 'Sberbank rate', '<span class="v na" style="font-size:inherit">Not read today</span>', last != null ? `last verified ${pct(last)} (${esc(M.sber_last.effective)})` : 'no current rate'],
         ['', 'Best other bank', pct(s.max), `${esc(s.best || '')}<br>${delta(s.max, prev('max', S.slab, S.tenor), 'rate')}`],
         ['', 'Market median', pct(s.med), `${s.n || 0} banks<br>${delta(s.med, prev('med', S.slab, S.tenor), 'rate')}`],
         ['', 'Rates changed today', String(D.changes.filter((r) => r.kind === 'changed' && inPeers(r.bank)).length), D.has_baseline ? `since ${esc(D.baseline)}` : 'from the next day'],
