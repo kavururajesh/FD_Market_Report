@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corporate FD Market Report – {{ nice_day(r.day) }}</title>
+<style>
+  :root { --ink: #1B2621; --muted: #66736C; --faint: #98A39C; --line: #E3E9E5; --bg: #F6F8F7; --card: #fff;
+          --green: #21A038; --green-2: #7ED39A; --green-bg: #E8F5EC; --dark: #0E2F22;
+          --amber: #B7791F; --amber-bg: #FDF4E3; --red: #C2453B; --red-bg: #FBECEA; --blue: #3B6EA8; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  /* header */
+  header { background: radial-gradient(900px 260px at 88% -40%, rgba(33,160,56,.55), transparent 62%), linear-gradient(135deg, #0A2519, #0E2F22 55%, #12402C);
+           border-bottom: 3px solid var(--green); color: #fff; }
+  .hero-r { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .acts { display: flex; gap: 8px; }
+  .acts button { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 7px 14px; cursor: pointer; border: 1px solid rgba(255,255,255,.35);
+                 background: rgba(255,255,255,.08); color: #fff; transition: background .15s; }
+  .acts button:hover { background: rgba(255,255,255,.18); } .acts button.primary { background: var(--green); border-color: var(--green); } .acts button.primary:hover { background: #1B8B30; }
+  header .wrap { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 22px; padding-bottom: 16px; flex-wrap: wrap; }
+  .brand { font-size: 12px; font-weight: 600; color: var(--green-2); letter-spacing: .06em; text-transform: uppercase; }
+  h1 { margin: 2px 0 0; font-size: 24px; font-weight: 700; color: #fff; letter-spacing: -.01em; }
+  .when { color: #CFE6D6; font-size: 13px; text-align: right; }
+  .status { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .status.ok { background: var(--green-bg); color: var(--green); } .status.warn { background: var(--amber-bg); color: var(--amber); } .status.bad { background: var(--red-bg); color: var(--red); }
+  .status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  /* filters */
+  .filters { position: sticky; top: 0; z-index: 10; background: rgba(246,248,247,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .filters .wrap { display: flex; gap: 14px; align-items: end; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
+  .f label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
+  select { font: inherit; font-size: 13.5px; padding: 6px 30px 6px 10px; border: 1px solid #CFD8D2; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer;
+           appearance: none; background-image: linear-gradient(45deg, transparent 50%, #66736C 50%), linear-gradient(135deg, #66736C 50%, transparent 50%);
+           background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+  select:focus, button:focus-visible { outline: 2px solid var(--green-2); outline-offset: 1px; }
+  .seg { display: inline-flex; border: 1px solid #CFD8D2; border-radius: 8px; overflow: hidden; background: #fff; }
+  .seg button { font: inherit; font-size: 13.5px; border: 0; background: transparent; padding: 6px 12px; color: var(--muted); cursor: pointer; }
+  .seg button.on { background: var(--green); color: #fff; }
+  .f.grow { flex: 1; }
+  .dd { position: relative; }
+  .ddb { font: inherit; font-size: 13.5px; padding: 6px 30px 6px 10px; border: 1px solid #CFD8D2; border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; min-width: 170px; text-align: left;
+         background-image: linear-gradient(45deg, transparent 50%, #66736C 50%), linear-gradient(135deg, #66736C 50%, transparent 50%);
+         background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat; }
+  .ddp { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(14,47,34,.15);
+         padding: 8px; width: 260px; max-height: 360px; overflow: auto; }
+  .ddp label { display: flex; gap: 8px; align-items: center; padding: 5px 6px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+  .ddp label:hover { background: var(--green-bg); }
+  .ddp .acts { display: flex; gap: 8px; padding: 4px 4px 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  .ddp .acts button { font: inherit; font-size: 12px; border: 1px solid #CFD8D2; background: #fff; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+  input[type=checkbox] { accent-color: var(--green); }
+  .peer-note { font-size: 12px; color: var(--amber); margin-top: 2px; }
+  .jump { display: flex; gap: 14px; justify-content: flex-end; font-size: 13px; padding-bottom: 6px; }
+  .jump a { color: var(--muted); text-decoration: none; } .jump a:hover { color: var(--green); }
+  /* layout */
+  main { padding: 18px 0 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+  .card { box-shadow: 0 1px 2px rgba(14,47,34,.04), 0 6px 18px rgba(14,47,34,.04); animation: rise .35s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+  .card h2 { margin: 0; font-size: 17px; font-weight: 650; color: var(--dark); display: flex; align-items: center; gap: 10px; }
+  .card h2::before { content: ""; width: 30px; height: 30px; border-radius: 50%; flex: none; background: var(--green) var(--ic, none) center / 16px no-repeat; }
+  .card .sub { margin: 2px 0 14px 40px; color: var(--muted); font-size: 13px; }
+  #glance h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z'/%3E%3C/svg%3E"); }
+  #banks h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10l9-6 9 6M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18'/%3E%3C/svg%3E"); }
+  #periods h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l5-5 4 3 8-8M15 7h5v5'/%3E%3C/svg%3E"); }
+  #pricing h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 20v-7M10 20V9M15 20v-5M20 20V5'/%3E%3C/svg%3E"); }
+  #trend h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v15H4zM4 9h16M8 3v4M16 3v4M8 14l2.5 2 5-4'/%3E%3C/svg%3E"); }
+  #heat h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'/%3E%3C/svg%3E"); }
+  #changes h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 20V6M4 10l4-4 4 4M16 4v14M12 14l4 4 4-4'/%3E%3C/svg%3E"); }
+  #sources h2 { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'/%3E%3C/svg%3E"); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } .row2 .card { margin-bottom: 0; } .row2 { margin-bottom: 16px; }
+  .notice { font-size: 13px; padding: 9px 12px; border-radius: 8px; margin-bottom: 16px; }
+  .notice.warn { background: var(--amber-bg); color: #7A5410; } .notice.bad { background: var(--red-bg); color: #8E2F27; } .notice.ok { background: var(--green-bg); color: #1D5E30; }
+  /* KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .kpi { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: linear-gradient(180deg, #fff, #FBFDFC); }
+  .dl { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 650; padding: 1px 7px; border-radius: 999px; }
+  .dl.up { background: var(--green-bg); color: var(--green); } .dl.down { background: var(--red-bg); color: var(--red); } .dl.flat { background: #EEF2EF; color: var(--muted); }
+  .kpi.main .dl.up { background: rgba(126,211,154,.2); color: #A8E6BC; } .kpi.main .dl.down { background: rgba(229,100,106,.2); color: #F4A3A7; } .kpi.main .dl.flat { background: rgba(255,255,255,.12); color: #CFE6D6; }
+  .insights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+  .ins { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #F7FAF8; border: 1px solid #EDF2EE; font-size: 13.5px; line-height: 1.45; }
+  .ins i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 13px; color: #fff; background: var(--green); }
+  .ins.warn i { background: var(--amber); } .ins.bad i { background: var(--red); } .ins.info i { background: var(--dark); }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+  .pill { font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: #F2F5F3; color: var(--ink); }
+  .pill.up { background: var(--green-bg); color: var(--green); } .pill.down { background: var(--red-bg); color: var(--red); } .pill.warn { background: var(--amber-bg); color: var(--amber); }
+  .split { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #F0F3F1; min-width: 90px; }
+  .split b { display: block; height: 100%; } .split .u { background: var(--green); } .split .d { background: var(--red); }
+  .bankchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .bankchips span { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: #F5F8F6; border: 1px solid #E6ECE8; }
+  .bankchips span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .bar .b { animation: grow .55s cubic-bezier(.2,.7,.2,1) both; transform-origin: left center; transform-box: fill-box; }
+  @keyframes grow { from { transform: scaleX(0); } }
+  .kpi .l { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 26px; font-weight: 700; color: var(--dark); line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .kpi .s { font-size: 12px; color: var(--faint); }
+  .kpi.main { background: var(--dark); border-color: var(--dark); } .kpi.main .l, .kpi.main .s { color: #B9D8C3; } .kpi.main .v { color: #fff; }
+  .v.up { color: var(--green); } .v.down { color: var(--red); } .v.na { color: var(--amber); font-size: 20px; }
+  .answer { margin: 14px 0 0; font-size: 14.5px; color: var(--ink); }
+  /* charts */
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { font-family: inherit; fill: var(--muted); font-size: 11.5px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+  .tip { position: fixed; pointer-events: none; z-index: 50; background: var(--dark); color: #fff; font-size: 12.5px; line-height: 1.45; padding: 8px 10px; border-radius: 8px;
+         box-shadow: 0 6px 20px rgba(0,0,0,.18); max-width: 320px; opacity: 0; transition: opacity .08s; }
+  .tip b { color: #fff; } .tip .m { color: #B9D8C3; }
+  .heat td.c { cursor: pointer; text-align: center; font-variant-numeric: tabular-nums; font-size: 12px; padding: 6px 2px; border: 2px solid #fff; border-radius: 6px; }
+  .heat td.c.sel { outline: 2px solid var(--dark); outline-offset: -2px; }
+  .heat th { font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 4px 2px; text-align: center; }
+  .heat th.r { text-align: right; padding-right: 8px; white-space: nowrap; }
+  .heat table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  .heat col.rh { width: 104px; }
+  .scale { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .scale i { display: inline-block; width: 140px; height: 8px; border-radius: 4px; }
+  /* tables */
+  table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.t th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.t td { padding: 7px 8px; border-bottom: 1px solid #F0F3F1; vertical-align: top; }
+  table.t tr:last-child td { border-bottom: 0; }
+  table.t .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.t tr.click { cursor: pointer; } table.t tr.click:hover td { background: #F7FAF8; } table.t tr.on td { background: var(--green-bg); }
+  .bp { font-weight: 650; } .bp.up { color: var(--green); } .bp.down { color: var(--red); }
+  .chip { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .chip.ok { background: var(--green-bg); color: var(--green); } .chip.warn { background: var(--amber-bg); color: var(--amber); } .chip.bad { background: var(--red-bg); color: var(--red); } .chip.grey { background: #EEF2EF; color: var(--muted); }
+  .muted { color: var(--muted); } .small { font-size: 12px; }
+  .tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; font-size: 13px; }
+  .tools label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); cursor: pointer; }
+  .empty { padding: 18px; text-align: center; color: var(--muted); background: #FAFBFA; border-radius: 10px; }
+  .more { font: inherit; font-size: 13px; border: 1px solid #CFD8D2; background: #fff; border-radius: 8px; padding: 5px 12px; cursor: pointer; margin-top: 8px; }
+  details > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary .arrow { color: var(--muted); font-size: 12px; } details[open] > summary .arrow { transform: rotate(180deg); }
+  footer { color: var(--faint); font-size: 12px; padding: 4px 0 30px; }
+  a { color: var(--green); }
+  @media (max-width: 860px) { .insights { grid-template-columns: 1fr; } .hero-r { align-items: flex-start; } .row2 { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr 1fr; } .wrap { padding: 0 14px; } .jump { display: none; } .heat col.rh { width: 84px; } }
+  @media print { .acts, .ddp { display: none !important; } .card { animation: none; box-shadow: none; } .bar .b { animation: none; }
+    header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .filters { position: static; } .tip, .jump, .more { display: none; } body { background: #fff; } .card { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div>
+    <div class="brand">Sberbank India · Corporate Deposits</div>
+    <h1>Corporate FD Market Report</h1>
+    <span class="status {{ r.tone }}"><i></i>{{ r.status_title }}</span>
+  </div>
+  <div class="hero-r">
+    <div class="when">{{ nice_day(r.day) }} · Live rates from the banks' official websites</div>
+    <div class="acts"><button type="button" id="btnCopy" title="Copy a short text summary for e-mail or chat">Copy summary</button><button type="button" class="primary" id="btnPrint" title="Print or save as PDF">Print / PDF</button></div>
+  </div>
+</div></header>
+
+<div class="filters"><div class="wrap">
+  <div class="f"><label for="fSlab">Deposit amount</label><select id="fSlab"></select></div>
+  <div class="f"><label for="fTenor">Period</label><select id="fTenor"></select></div>
+  <div class="f"><label>Product</label><div class="seg" id="fProd"><button data-p="callable">Callable</button><button data-p="noncallable">Non-callable</button></div></div>
+  <div class="f"><label>Banks to compare</label><div class="dd"><button type="button" class="ddb" id="fBanksBtn">All banks</button><div class="ddp" id="fBanksPop" hidden></div></div></div>
+  <div class="f grow"><div class="jump"><a href="#glance">At a glance</a><a href="#banks">Banks</a><a href="#periods">Periods</a><a href="#trend">Trend</a><a href="#heat">Heatmap</a><a href="#changes">Changes</a><a href="#sources">Data status</a></div></div>
+</div></div>
+
+<main><div class="wrap">
+  {% if r.status_text and r.tone != 'ok' %}<div class="notice {{ r.tone }}">{{ r.status_text }}</div>{% endif %}
+
+  <section class="card" id="glance">
+    <h2 id="glanceTitle">At a glance</h2>
+    <p class="sub" id="glanceSub"></p>
+    <div class="kpis" id="kpis"></div>
+    <p class="answer" id="answer"></p>
+    <div class="insights" id="insights"></div>
+  </section>
+
+  <section class="card" id="banks">
+    <h2 id="banksTitle">Banks compared</h2>
+    <p class="sub">Each bank's exact published rate for a typical deposit in this slab. Hover a bar for details.</p>
+    <div class="chart" id="cBanks"></div>
+  </section>
+
+  <div class="row2">
+    <section class="card" id="periods">
+      <h2 id="periodsTitle">Across periods</h2>
+      <p class="sub">Sberbank against the market median and the best other bank.</p>
+      <div class="chart" id="cPeriods"></div>
+      <div class="legend" id="lPeriods"></div>
+    </section>
+    <section class="card" id="pricing">
+      <h2 id="pricingTitle">Sberbank by deposit size</h2>
+      <p class="sub">Sberbank's rate on each standard slab, with the market median and best rate.</p>
+      <div class="chart" id="cPricing"></div>
+      <div class="legend" id="lPricing"></div>
+    </section>
+  </div>
+
+  <section class="card" id="trend">
+    <h2 id="trendTitle">Recent days</h2>
+    <p class="sub" id="trendSub">Sberbank, the market median and the best other bank at each day's check (all banks).</p>
+    <div class="chart" id="cTrend"></div>
+    <div class="legend" id="lTrend"></div>
+  </section>
+
+  <section class="card" id="heat">
+    <h2 id="heatTitle">Where Sberbank stands</h2>
+    <p class="sub" id="heatSub"></p>
+    <div class="heat" id="cHeat"></div>
+    <div class="scale" id="heatScale"></div>
+  </section>
+
+  <section class="card" id="changes">
+    <h2>What changed since the previous check</h2>
+    <p class="sub" id="changesSub"></p>
+    <div id="changesBody"></div>
+  </section>
+
+  <section class="card" id="sources">
+    <details><summary><div><h2>Data status</h2><p class="sub" id="sourcesSub" style="margin-bottom:0"></p><div class="bankchips" id="sourcesChips" style="margin-left:40px"></div></div><span class="arrow">▼</span></summary>
+      <div style="margin-top:12px; overflow-x:auto"><table class="t" id="sourcesTable"></table></div>
+    </details>
+  </section>
+
+  <footer>Rates are read from each bank's official corporate FD page or PDF; the historical Raw workbook is never used. A slab's value is the bank's exact rate at a
+    typical amount in the slab – never averaged; where a bank pays two rates inside one slab, both sub-ranges are shown. Rates carried forward from an earlier check
+    are excluded from comparisons. All figures come from the application's analytics engine, not from an AI model. Generated {{ r.generated_at }}.</footer>
+</div></main>
+<div class="tip" id="tip"></div>
+
+<script type="application/json" id="data">{{ data|safe }}</script>
+<script>
+(() => {
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const M = D.market;
+  // Sberbank green for Sberbank; the dashboard's colours for the market: median slate (dashed), best other bank amber
+  const C = { green: '#21A038', green2: '#7ED39A', dark: '#0E2F22', grey: '#98A39C', line: '#E3E9E5', red: '#E5646A', amber: '#B7791F', bar: '#CFE9D7', median: '#64748B', best: '#F59E0B' };
+  const SB = 'Sberbank';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pct = (v) => (v == null ? '–' : v.toFixed(2) + '%');
+  const bps = (v) => (v == null ? '–' : (v > 0 ? '+' : '') + Math.round(v) + ' bps');
+  const S = { slab: D.defaults.slab, tenor: D.defaults.tenor, product: D.defaults.product, banks: null };  // banks: null = all banks
+  try { Object.assign(S, JSON.parse(sessionStorage.getItem('fdr') || '{}')); } catch (e) {}
+
+  // ---------- tooltip
+  const tip = $('tip');
+  const showTip = (html, ev) => { tip.innerHTML = html; tip.style.opacity = 1; moveTip(ev); };
+  const moveTip = (ev) => { const w = tip.offsetWidth, h = tip.offsetHeight; let x = ev.clientX + 14, y = ev.clientY + 14;
+    if (x + w > innerWidth - 8) x = ev.clientX - w - 14; if (y + h > innerHeight - 8) y = ev.clientY - h - 14; tip.style.left = x + 'px'; tip.style.top = y + 'px'; };
+  const hideTip = () => { tip.style.opacity = 0; };
+  const svg = (w, h, inner) => `<svg viewBox="0 0 ${w} ${h}" role="img">${inner}</svg>`;
+
+  // ---------- filters
+  if (!M) {
+    document.querySelector('.filters').style.display = 'none';
+    ['glance', 'banks', 'periods', 'pricing', 'heat'].forEach((id) => { const el = $(id); if (el) el.style.display = 'none'; });
+  } else {
+    $('fSlab').innerHTML = M.slabs.map((s, i) => `<option value="${i}">${esc(s)}</option>`).join('');
+    $('fTenor').innerHTML = M.tenors.map((t, j) => `<option value="${j}">${esc(t)}</option>`).join('');
+    $('fSlab').onchange = (e) => { S.slab = +e.target.value; render(); };
+    $('fTenor').onchange = (e) => { S.tenor = +e.target.value; render(); };
+    document.querySelectorAll('#fProd button').forEach((b) => (b.onclick = () => { S.product = b.dataset.p; bankFilter(); render(); }));
+    $('fBanksBtn').onclick = (e) => { e.stopPropagation(); $('fBanksPop').hidden = !$('fBanksPop').hidden; };
+    $('fBanksPop').onclick = (e) => e.stopPropagation();
+    document.addEventListener('click', () => { $('fBanksPop').hidden = true; });
+    if (S.banks) S.banks = S.banks.filter((b) => M.products.callable.banks.includes(b) || M.products.noncallable.banks.includes(b));
+  }
+
+  const P = () => M.products[S.product] || M.products.callable;
+  const sbRate = (i, j) => (P().rate[SB] ? P().rate[SB][i][j] : null);
+  const peersAll = () => P().banks.filter((b) => b !== SB);
+  const inPeers = (b) => b === SB || !S.banks || S.banks.includes(b);
+  const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  // one slab x period: all banks = the engine's own numbers; a chosen peer group = the same rules recomputed here
+  // (median of the other banks; rank = 1 + banks paying strictly more; Leader / Competitive within the tolerance of the median / Lagging)
+  function sc(i, j) {
+    if (!S.banks) return (P().scen[i] || [])[j] || {};
+    const sb = sbRate(i, j), days = M.tenor_days[j], rep = M.reps[i];
+    const peers = S.banks.map((b) => ({ b, v: P().rate[b] ? P().rate[b][i][j] : null })).filter((x) => x.v != null);
+    const n = peers.length, vals = peers.map((x) => x.v);
+    if (!n) return { sb, n: sb != null ? 1 : 0, pos: 'Not comparable' };
+    const med = median(vals), max = Math.max(...vals), best = peers.filter((x) => x.v === max).map((x) => x.b).sort().join(' / ');
+    if (sb == null) return { sb: null, med, max, best, n, pos: 'Not comparable' };
+    const lead = Math.round(Math.max(0, (max - sb) * 100) * 10) / 10;
+    const pos = sb >= max ? 'Leader' : sb >= med - M.tol ? 'Competitive' : 'Lagging';
+    return { sb, med, max, best, rank: 1 + vals.filter((v) => v > sb).length, n: n + 1, gap: Math.round((sb - med) * 1000) / 10, lead,
+             cost: Math.round(((rep * lead * days) / 36500) * 100) / 100, pos };
+  }
+
+  // ---------- banks filter (checkbox list)
+  function bankFilter() {
+    const pop = $('fBanksPop'), all = peersAll();
+    const label = () => { $('fBanksBtn').textContent = !S.banks ? `All banks (${all.length})` : S.banks.length ? `${S.banks.length} of ${all.length} banks` : 'No banks'; };
+    pop.innerHTML = `<div class="acts"><button type="button" data-a="all">Select all</button><button type="button" data-a="none">Clear</button></div>` +
+      all.map((b) => `<label><input type="checkbox" value="${esc(b)}" ${!S.banks || S.banks.includes(b) ? 'checked' : ''}> ${esc(b)}</label>`).join('');
+    pop.querySelectorAll('input').forEach((cb) => (cb.onchange = () => {
+      const on = [...pop.querySelectorAll('input:checked')].map((c) => c.value);
+      S.banks = on.length === all.length ? null : on; label(); render();
+    }));
+    pop.querySelector('[data-a=all]').onclick = () => { S.banks = null; bankFilter(); render(); };
+    pop.querySelector('[data-a=none]').onclick = () => { S.banks = []; bankFilter(); render(); };
+    label();
+  }
+
+  function render() {
+    try { sessionStorage.setItem('fdr', JSON.stringify(S)); } catch (e) {}
+    $('fSlab').value = S.slab; $('fTenor').value = S.tenor;
+    document.querySelectorAll('#fProd button').forEach((b) => b.classList.toggle('on', b.dataset.p === S.product));
+    glance(); banks(); periods(); pricing(); trend(); heat(); changes();
+  }
+
+  // ---------- yesterday (for the day-on-day arrows)
+  const prev = (k, i, j) => {
+    const T = D.trend || [];
+    if (T.length < 2 || S.banks) return null;
+    const g = (T[T.length - 2].products[S.product] || T[T.length - 2].products.callable)[k];
+    return g ? g[i][j] : null;
+  };
+  const prevDay = () => { const T = D.trend || []; return T.length < 2 ? '' : new Date(T[T.length - 2].date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+  // delta chip: good = higher is better (rates) or lower is better (rank)
+  function delta(now, before, kind) {
+    if (now == null || before == null) return '';
+    const d = kind === 'rank' ? before - now : (now - before) * 100;
+    if (Math.abs(d) < 0.05) return `<span class="dl flat">no change vs ${prevDay()}</span>`;
+    const txt = kind === 'rank' ? `${Math.abs(d)} place${Math.abs(d) === 1 ? '' : 's'}` : `${Math.round(Math.abs(d))} bps`;
+    return `<span class="dl ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${txt} vs ${prevDay()}</span>`;
+  }
+
+  // ---------- at a glance
+  function glance() {
+    const s = sc(S.slab, S.tenor), slab = M.slabs[S.slab], ten = M.tenors[S.tenor];
+    $('glanceTitle').textContent = `At a glance – ${slab}, ${ten}`;
+    $('glanceSub').innerHTML = `${S.product === 'callable' ? 'Callable' : 'Non-callable'} deposits · ${s.n || 0} banks with a rate for this choice` +
+      (S.banks ? ` · <span style="color:var(--amber)">compared with ${S.banks.length} selected bank${S.banks.length === 1 ? '' : 's'} only</span>` : '');
+    let k;
+    if (M.sber_available && s.sb != null) {
+      k = [
+        ['main', 'Sberbank rate', pct(s.sb), `market median ${pct(s.med)}<br>${delta(s.sb, prev('sb', S.slab, S.tenor), 'rate')}`],
+        ['', 'Rank', `${s.rank} <small style="font-size:14px;color:var(--faint)">of ${s.n}</small>`, `1 = highest rate<br>${delta(s.rank, prev('rank', S.slab, S.tenor), 'rank')}`],
+        ['', 'Gap to market median', `<span class="v ${s.gap > 0 ? 'up' : s.gap < 0 ? 'down' : ''}" style="font-size:inherit">${bps(s.gap)}</span>`, `${s.pos || ''}`],
+        ['', 'Increase to be #1', s.lead ? bps(s.lead).replace('+', '') : '#1 already', s.best ? `best other bank: ${esc(s.best)} ${pct(s.max)}<br>${delta(s.max, prev('max', S.slab, S.tenor), 'rate')}` : ''],
+      ];
+      const where = s.gap > 0 ? `${bps(s.gap).replace('+', '')} above` : s.gap < 0 ? `${bps(-s.gap).replace('+', '')} below` : 'level with';
+      $('answer').innerHTML = `For <b>${esc(slab)}</b> over <b>${esc(ten)}</b>, Sberbank pays <b>${pct(s.sb)}</b> – rank ${s.rank} of ${s.n}, ${where} the market median.` +
+        (s.lead ? ` Matching ${esc(s.best)} (${pct(s.max)}) needs <b>${Math.round(s.lead)} bps</b>${s.cost != null ? ` (about ₹${s.cost.toLocaleString('en-IN')} lakh on ₹${M.reps[S.slab]} Cr)` : ''}.` : ' Sberbank already pays the highest rate.');
+    } else {
+      const last = M.sber_last && M.sber_last.rate[S.slab][S.tenor];
+      k = [
+        ['', 'Sberbank rate', '<span class="v na" style="font-size:inherit">Not read today</span>', last != null ? `last verified ${pct(last)} (${esc(M.sber_last.effective)})` : 'no current rate'],
+        ['', 'Best other bank', pct(s.max), `${esc(s.best || '')}<br>${delta(s.max, prev('max', S.slab, S.tenor), 'rate')}`],
+        ['', 'Market median', pct(s.med), `${s.n || 0} banks<br>${delta(s.med, prev('med', S.slab, S.tenor), 'rate')}`],
+        ['', 'Rates changed today', String(D.changes.filter((r) => r.kind === 'changed' && inPeers(r.bank)).length), D.has_baseline ? `since ${esc(D.baseline)}` : 'from the next day'],
+      ];
+      $('answer').innerHTML = M.sber_available ? `Sberbank publishes no single rate for <b>${esc(slab)}</b>, <b>${esc(ten)}</b>.`
+        : `Sberbank's own page could not be read in this check, so it is not ranked – an older rate is never shown as current. Best rate for <b>${esc(slab)}</b>, <b>${esc(ten)}</b>: <b>${pct(s.max)}</b> (${esc(s.best || '–')}).`;
+    }
+    $('kpis').innerHTML = k.map(([c, l, v, sub]) => `<div class="kpi ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`).join('');
+    insights();
+  }
+
+  // ---------- three key insights for the chosen product and banks (all slabs x periods)
+  function insights() {
+    const out = [], cells = [];
+    M.slabs.forEach((_, i) => M.tenors.forEach((_, j) => cells.push({ i, j, s: sc(i, j) })));
+    const ch = D.changes.filter((r) => r.kind === 'changed' && inPeers(r.bank));
+    if (M.sber_available) {
+      const comp = cells.filter((c) => c.s.pos && c.s.pos !== 'Not comparable');
+      const lead = comp.filter((c) => c.s.pos === 'Leader').length, lag = comp.filter((c) => c.s.pos === 'Lagging').length;
+      out.push(['', '#1', `Sberbank is the highest rate in <b>${lead} of ${comp.length}</b> slab × period cases and below the market in <b>${lag}</b>.`]);
+      const worst = comp.filter((c) => c.s.gap != null).sort((a, b) => a.s.gap - b.s.gap)[0];
+      out.push(worst && worst.s.gap < 0
+        ? ['bad', '!', `Biggest shortfall: <b>${esc(M.slabs[worst.i])}, ${esc(M.tenors[worst.j])}</b> – ${Math.round(-worst.s.gap)} bps below the median; ${esc(worst.s.best || '')} pays ${pct(worst.s.max)}.`]
+        : ['', '✓', 'Sberbank is at or above the market median in every slab and period.']);
+    } else {
+      const top = cells.filter((c) => c.s.max != null).sort((a, b) => b.s.max - a.s.max)[0];
+      out.push(['warn', '!', "Sberbank's own page was not read today, so Sberbank is not ranked – run the check on the office network to include it."]);
+      if (top) out.push(['info', '★', `Highest rate in the market: <b>${pct(top.s.max)}</b> – ${esc(top.s.best || '')}, ${esc(M.slabs[top.i])}, ${esc(M.tenors[top.j])}.`]);
+    }
+    if (!D.has_baseline) out.push(['info', 'i', 'Rate changes will be reported from the next day of checks.']);
+    else if (!ch.length) out.push(['', '=', 'No rate changes since the previous check.']);
+    else {
+      const by = {}; ch.forEach((r) => (by[r.bank] = (by[r.bank] || 0) + 1));
+      const [tb, tn] = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+      const up = ch.filter((r) => r.bps > 0).length;
+      out.push(['info', '⇅', `<b>${ch.length}</b> rates changed at ${Object.keys(by).length} banks (${up} up, ${ch.length - up} down) – most at <b>${esc(tb)}</b> (${tn}).`]);
+    }
+    $('insights').innerHTML = out.slice(0, 3).map(([c, ic, txt]) => `<div class="ins ${c}"><i>${ic}</i><div>${txt}</div></div>`).join('');
+  }
+
+  // ---------- banks compared (horizontal bars)
+  function banks() {
+    const p = P(), i = S.slab, j = S.tenor;
+    $('banksTitle').textContent = `Banks compared – ${M.slabs[i]}, ${M.tenors[j]}`;
+    let items = p.banks.filter(inPeers).map((b) => ({ b, v: p.rate[b][i][j], d: p.detail[`${b}|${i}|${j}`], m: p.meta[b] })).filter((x) => x.v != null);
+    if (!M.sber_available && M.sber_last && M.sber_last.rate[i][j] != null)
+      items.push({ b: SB, v: M.sber_last.rate[i][j], stale: true, m: { effective: M.sber_last.effective, product: 'corporate' } });
+    items.sort((a, b) => b.v - a.v);
+    if (!items.length) { $('cBanks').innerHTML = '<div class="empty">No bank publishes a rate for this slab and period.</div>'; return; }
+    const W = 1000, rowH = 28, L = 200, R = M.sber_available ? 150 : 70, H = items.length * rowH + 30;
+    const lo = Math.max(0, Math.floor(Math.min(...items.map((x) => x.v)) - 1)), hi = Math.ceil(Math.max(...items.map((x) => x.v)) + 0.25);
+    const X = (v) => L + ((v - lo) / (hi - lo)) * (W - L - R);
+    const med = sc(i, j).med;
+    let g = '';
+    for (let t = lo; t <= hi; t += hi - lo > 4 ? 1 : 0.5) g += `<line x1="${X(t)}" x2="${X(t)}" y1="0" y2="${H - 20}" stroke="${C.line}"/><text x="${X(t)}" y="${H - 4}" text-anchor="middle">${t}%</text>`;
+    const sbv = M.sber_available ? sbRate(i, j) : null, ranked = items.filter((x) => !x.stale).map((x) => x.v);
+    if (sbv != null) g += `<text x="${W - 8}" y="10" text-anchor="end" style="font-size:11px;font-weight:600">vs Sberbank</text>`;
+    items.forEach((x, k) => {
+      const y = k * rowH + 16, sb = x.b === SB, fill = x.stale ? 'url(#hatch)' : sb ? C.green : C.bar;
+      const rank = x.stale ? '–' : 1 + ranked.filter((v) => v > x.v).length;
+      const gap = sbv != null && !sb && !x.stale ? Math.round((sbv - x.v) * 100) : null;
+      g += `<g class="bar" data-k="${k}">` + (sb ? `<rect x="0" y="${y - 4}" width="${W}" height="${rowH - 1}" rx="6" fill="#EEF8F1"/>` : `<rect x="0" y="${y - 4}" width="${W}" height="${rowH}" fill="transparent"/>`) +
+        `<text x="14" y="${y + 13}" text-anchor="middle" style="fill:${sb ? C.green : C.grey};font-weight:700;font-size:12px">${rank}</text>` +
+        `<text x="${L - 10}" y="${y + 13}" text-anchor="end" style="fill:${sb ? C.dark : '#3E4A44'};font-weight:${sb ? 700 : 400};font-size:12.5px">${esc(x.b)}${x.stale ? ' (not read today)' : ''}</text>` +
+        `<rect class="b" style="animation-delay:${k * 25}ms" x="${L}" y="${y}" width="${Math.max(2, X(x.v) - L)}" height="${rowH - 10}" rx="4" fill="${fill}" ${x.stale ? `stroke="${C.grey}"` : ''}/>` +
+        `<text x="${X(x.v) + 6}" y="${y + 13}" style="fill:${C.dark};font-weight:${sb ? 700 : 500};font-size:12px">${x.v.toFixed(2)}%${x.d ? ' ◆' : ''}</text>` +
+        (gap != null ? `<text x="${W - 8}" y="${y + 13}" text-anchor="end" style="font-size:12px;font-weight:600;fill:${gap > 0 ? C.green : gap < 0 ? C.red : C.grey}">${gap > 0 ? '+' : ''}${gap} bps</text>` : '') + `</g>`;
+    });
+    if (med != null) g += `<line x1="${X(med)}" x2="${X(med)}" y1="12" y2="${H - 20}" stroke="${C.median}" stroke-dasharray="4 3"/><text x="${X(med)}" y="9" text-anchor="middle" style="fill:${C.median};font-size:11px;font-weight:600">median ${med.toFixed(2)}%</text>`;
+    const defs = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><line x1="0" y1="0" x2="0" y2="6" stroke="${C.grey}" stroke-width="2"/></pattern></defs>`;
+    $('cBanks').innerHTML = svg(W, H, defs + g);
+    $('cBanks').querySelectorAll('.bar').forEach((el) => {
+      const x = items[+el.dataset.k];
+      el.onmousemove = (ev) => showTip(`<b>${esc(x.b)}</b> <span class="m">${esc(x.m?.product || '')}</span><br>${x.v.toFixed(2)}% p.a.` +
+        (x.stale ? `<br><span class="m">Last verified ${esc(x.m.effective)} – not read today, not ranked</span>` : `<br><span class="m">Effective ${esc(x.m?.effective || '–')}${x.m?.proxy ? ' · closest published table' : ''}</span>`) +
+        (x.d ? `<br>Two rates in this slab: ${esc(x.d)}` : '') + (M.sber_available && !x.stale && x.b !== SB && sbRate(i, j) != null ? `<br><span class="m">Sberbank ${bps((sbRate(i, j) - x.v) * 100)} vs this bank</span>` : ''), ev);
+      el.onmouseleave = hideTip;
+    });
+  }
+
+  // ---------- generic line chart
+  function lines(el, labels, series, opts) {
+    const W = opts.W || 520, H = opts.H || 250, L = 38, R = 12, T = 12, B = 28;  // full-width cards pass a wider canvas
+    const vals = series.flatMap((s) => s.v).filter((v) => v != null);
+    if (!vals.length) { el.innerHTML = '<div class="empty">No rates for this choice.</div>'; return; }
+    const lo = Math.floor(Math.min(...vals) * 2) / 2 - 0.25, hi = Math.ceil(Math.max(...vals) * 2) / 2 + 0.25;
+    const X = (k) => L + (k + 0.5) * ((W - L - R) / labels.length), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    let g = '';
+    const step = hi - lo > 4 ? 1 : 0.5;
+    for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) g += `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="${C.line}"/><text x="${L - 6}" y="${Y(t) + 4}" text-anchor="end">${t}</text>`;
+    labels.forEach((l, k) => { if (labels.length <= 12 || k % 2 === 0) g += `<text x="${X(k)}" y="${H - 8}" text-anchor="middle">${esc(l)}</text>`; });
+    if (opts.sel != null) g += `<rect x="${X(opts.sel) - (W - L - R) / labels.length / 2}" y="${T}" width="${(W - L - R) / labels.length}" height="${H - T - B}" fill="#F1F7F3"/>`;
+    series.forEach((s) => {
+      if (s.bars) { s.v.forEach((v, k) => { if (v != null) g += `<rect x="${X(k) - 11}" y="${Y(v)}" width="22" height="${Y(lo) - Y(v)}" rx="3" fill="${k === opts.sel ? C.green : C.green2}"/>`; }); return; }
+      let d = '', pen = false;
+      s.v.forEach((v, k) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${X(k)},${Y(v)}`; pen = true; });
+      g += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w || 2}" ${s.dash ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>`;
+      if (s.dots) s.v.forEach((v, k) => { if (v != null) g += `<circle cx="${X(k)}" cy="${Y(v)}" r="${k === opts.sel ? 4.5 : 3}" fill="${s.c}"/>`; });
+    });
+    labels.forEach((l, k) => { g += `<rect class="hov" data-k="${k}" x="${X(k) - (W - L - R) / labels.length / 2}" y="${T}" width="${(W - L - R) / labels.length}" height="${H - T - B}" fill="transparent" style="cursor:pointer"/>`; });
+    el.innerHTML = svg(W, H, g);
+    el.querySelectorAll('.hov').forEach((r) => {
+      const k = +r.dataset.k;
+      r.onmousemove = (ev) => showTip(`<b>${esc(opts.title ? opts.title(k) : labels[k])}</b><br>` + series.map((s) => `<span class="m">${esc(s.name)}:</span> ${pct(s.v[k])}`).join('<br>') + (opts.extra ? opts.extra(k) : ''), ev);
+      r.onmouseleave = hideTip;
+      r.onclick = () => { opts.click && opts.click(k); };
+    });
+  }
+  const legend = (el, series) => { el.innerHTML = series.map((s) => `<span style="--c:${s.c}">${esc(s.name)}</span>`).join(''); };
+
+  function periods() {
+    const i = S.slab, p = P();
+    $('periodsTitle').textContent = `Across periods – ${M.slabs[i]}`;
+    const row = M.tenors.map((_, j) => sc(i, j));
+    const ser = [
+      { name: 'Best other bank', v: row.map((s) => s && s.max), c: C.best, w: 2, dots: true },
+      { name: 'Market median', v: row.map((s) => s && s.med), c: C.median, w: 2, dash: true },
+    ];
+    if (M.sber_available) ser.push({ name: 'Sberbank', v: M.tenors.map((_, j) => sbRate(i, j)), c: C.green, w: 3, dots: true });
+    lines($('cPeriods'), M.tenors, ser, { sel: S.tenor, click: (k) => { S.tenor = k; render(); },
+      extra: (k) => (row[k] && row[k].best ? `<br><span class="m">Best: ${esc(row[k].best)}</span>` : '') });
+    legend($('lPeriods'), ser);
+  }
+
+  function pricing() {
+    const j = S.tenor;
+    $('pricingTitle').textContent = `Sberbank by deposit size – ${M.tenors[j]}`;
+    const ser = [];
+    if (M.sber_available) ser.push({ name: 'Sberbank', v: M.slabs.map((_, i) => sbRate(i, j)), c: C.green2, bars: true });
+    ser.push({ name: 'Market median', v: M.slabs.map((_, i) => sc(i, j).med), c: C.median, w: 2, dash: true, dots: true });
+    ser.push({ name: 'Best other bank', v: M.slabs.map((_, i) => sc(i, j).max), c: C.best, w: 2, dots: true });
+    const short = M.slabs.map((s) => s.replace('₹', '').replace(' Cr', '').replace('< ', '<').replace(/–.*$/, ''));  // lower bound only; full label in the tooltip
+    lines($('cPricing'), short, ser, { sel: S.slab, click: (k) => { S.slab = k; render(); },
+      title: (k) => M.slabs[k], extra: (k) => { const d = P().detail[`${SB}|${k}|${j}`]; return d ? `<br>Sberbank sub-ranges: ${esc(d)}` : ''; } });
+    legend($('lPricing'), ser.map((s) => (s.bars ? { ...s, c: C.green } : s)));
+    if (!M.sber_available) $('pricingTitle').textContent = `Market by deposit size – ${M.tenors[j]}`;
+  }
+
+  // ---------- recent days (trend)
+  function trend() {
+    const T = D.trend || [], i = S.slab, j = S.tenor;
+    $('trendTitle').textContent = `Recent days – ${M.slabs[i]}, ${M.tenors[j]}`;
+    $('trendSub').textContent = `Sberbank, the market median and the best other bank at each day's check (all banks, ${S.product === 'callable' ? 'callable' : 'non-callable'}).`;
+    if (T.length < 2) { $('cTrend').innerHTML = '<div class="empty">The trend appears from the second day of checks.</div>'; $('lTrend').innerHTML = ''; return; }
+    const g = (k) => T.map((d) => (d.products[S.product] || d.products.callable)[k][i][j]);
+    const days = T.map((d) => new Date(d.date + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+    const ser = [{ name: 'Best other bank', v: g('max'), c: C.best, w: 2, dots: true }, { name: 'Market median', v: g('med'), c: C.median, w: 2, dash: true, dots: true }];
+    if (g('sb').some((v) => v != null)) ser.push({ name: 'Sberbank', v: g('sb'), c: C.green, w: 3, dots: true });
+    lines($('cTrend'), days, ser, { sel: days.length - 1, title: (k) => T[k].date, W: 1040, H: 230 });
+    legend($('lTrend'), ser);
+  }
+
+  // ---------- heatmap
+  function heat() {
+    const p = P(), gap = M.sber_available;
+    $('heatTitle').textContent = gap ? 'Where Sberbank stands' : 'Best rate in the market';
+    $('heatSub').textContent = gap ? 'Sberbank minus the market median, in bps, for every standard slab and period. Click a cell to select it above.'
+      : "Sberbank's page was not read, so this shows the best competitor rate (% p.a.). Click a cell to select it above.";
+    const grid = M.slabs.map((_, i) => M.tenors.map((_, j) => sc(i, j)));
+    const vals = grid.flatMap((r) => r.map((s) => (s ? (gap ? s.gap : s.max) : null))).filter((v) => v != null);
+    const lim = Math.max(10, ...vals.map(Math.abs)), lo = Math.min(...vals), hi = Math.max(...vals);
+    const col = (v) => {
+      if (v == null) return '#F3F5F4';
+      if (gap) { const t = Math.min(1, Math.abs(v) / lim); return v >= 0 ? `rgba(33,160,56,${0.12 + 0.68 * t})` : `rgba(229,100,106,${0.12 + 0.68 * t})`; }
+      const t = hi > lo ? (v - lo) / (hi - lo) : 0.5; return `rgba(33,160,56,${0.1 + 0.7 * t})`;
+    };
+    const ink = (v) => (v != null && (gap ? Math.abs(v) / lim > 0.55 : (v - lo) / (hi - lo || 1) > 0.6) ? '#fff' : '#1B2621');
+    let h = `<table><colgroup><col class="rh">${M.tenors.map(() => '<col>').join('')}</colgroup><tr><th></th>${M.tenors.map((t) => `<th>${esc(t)}</th>`).join('')}</tr>`;
+    M.slabs.forEach((s, i) => {
+      h += `<tr><th class="r">${esc(s)}</th>` + M.tenors.map((_, j) => {
+        const x = grid[i][j], v = x ? (gap ? x.gap : x.max) : null;
+        const txt = v == null ? '' : gap ? (v > 0 ? '+' : '') + Math.round(v) : v.toFixed(2);
+        return `<td class="c ${i === S.slab && j === S.tenor ? 'sel' : ''}" data-i="${i}" data-j="${j}" style="background:${col(v)};color:${ink(v)}">${txt}</td>`;
+      }).join('') + '</tr>';
+    });
+    $('cHeat').innerHTML = h + '</table>';
+    $('heatScale').innerHTML = gap ? `<span>below median</span><i style="background:linear-gradient(90deg,rgba(194,69,59,.8),#F3F5F4,rgba(31,157,58,.8))"></i><span>above median</span>`
+      : `<span>${pct(lo)}</span><i style="background:linear-gradient(90deg,rgba(31,157,58,.1),rgba(31,157,58,.8))"></i><span>${pct(hi)}</span>`;
+    $('cHeat').querySelectorAll('td.c').forEach((td) => {
+      const i = +td.dataset.i, j = +td.dataset.j, x = grid[i][j] || {};
+      td.onclick = () => { S.slab = i; S.tenor = j; render(); document.getElementById('glance').scrollIntoView({ behavior: 'smooth' }); };
+      td.onmousemove = (ev) => showTip(`<b>${esc(M.slabs[i])} · ${esc(M.tenors[j])}</b><br>` + (gap && x.sb != null ? `Sberbank ${pct(x.sb)} · rank ${x.rank} of ${x.n}<br>` : '') +
+        `<span class="m">Median</span> ${pct(x.med)} · <span class="m">Best</span> ${pct(x.max)} ${esc(x.best || '')}` + (gap && x.gap != null ? `<br>Gap to median ${bps(x.gap)}` : ''), ev);
+      td.onmouseleave = hideTip;
+    });
+  }
+
+  // ---------- changes
+  function changes() {
+    const order = { changed: 0, removed: 1, added: 2 };
+    const rows = [...D.changes].filter((r) => inPeers(r.bank)).sort((a, b) => order[a.kind] - order[b.kind] || Math.abs(b.bps || 0) - Math.abs(a.bps || 0)),
+      sum = D.change_summary.filter((g) => inPeers(g.bank));
+    if (!D.has_baseline || D.status === 'not_today' || D.status === 'never' || D.status === 'blocked') {
+      $('changesSub').textContent = '';
+      $('changesBody').innerHTML = `<div class="empty">${D.status === 'not_today' || D.status === 'never' || D.status === 'blocked' ? 'No usable check today, so no comparison was possible.' : 'First check – there is no earlier day to compare with yet. Changes will appear from the next check.'}</div>`;
+      return;
+    }
+    $('changesSub').textContent = `Compared with the check of ${D.baseline}, cell by cell (each bank's own slab and period). Banks that could not be read today are not counted as unchanged.`;
+    if (!rows.length) { $('changesBody').innerHTML = '<div class="empty"><b>No rate changes.</b> Every rate read today matches the previous check.</div>'; return; }
+    const banks = [...new Set(rows.map((r) => r.bank))].sort();
+    // one row per bank (its products combined), most changes first
+    const byBank = {};
+    sum.forEach((g) => {
+      const t = (byBank[g.bank] ||= { bank: g.bank, products: [], changed: 0, up: 0, down: 0, min: null, max: null, added: 0, removed: 0, verify: false });
+      t.products.push(g.product); t.changed += g.changed; t.up += g.up; t.down += g.down; t.added += g.added; t.removed += g.removed; t.verify ||= g.verify;
+      if (g.min_bps != null) t.min = t.min == null ? g.min_bps : Math.min(t.min, g.min_bps);
+      if (g.max_bps != null) t.max = t.max == null ? g.max_bps : Math.max(t.max, g.max_bps);
+    });
+    const tot = Object.values(byBank).sort((a, b) => b.changed + b.added + b.removed - (a.changed + a.added + a.removed));
+    const nUp = rows.filter((r) => r.kind === 'changed' && r.bps > 0).length, nDown = rows.filter((r) => r.kind === 'changed' && r.bps < 0).length;
+    const nBig = rows.filter((r) => r.large).length, nOther = rows.filter((r) => r.kind !== 'changed').length, mx = Math.max(1, ...tot.map((g) => g.up + g.down));
+    let h = `<div class="pills"><span class="pill">${nUp + nDown} rates changed</span><span class="pill">${tot.length} banks</span><span class="pill up">▲ ${nUp} up</span><span class="pill down">▼ ${nDown} down</span>` +
+      (nBig ? `<span class="pill warn">${nBig} moves of ${D.large} bps or more</span>` : '') + (nOther ? `<span class="pill">${nOther} cells new / removed</span>` : '') + `</div>`;
+    h += `<table class="t" style="margin-bottom:14px"><tr><th>Bank</th><th>Up / down</th><th class="n">Rates changed</th><th class="n">Up</th><th class="n">Down</th><th class="n">Range</th><th class="n">New / removed cells</th><th></th></tr>` +
+      tot.map((g) => `<tr class="click" data-b="${esc(g.bank)}"><td><b>${esc(g.bank)}</b> <span class="muted small">${esc(g.products.join(', '))}</span></td>` +
+        `<td style="vertical-align:middle"><div class="split" style="width:${Math.max(24, (120 * (g.up + g.down)) / mx)}px"><b class="u" style="width:${g.up + g.down ? (100 * g.up) / (g.up + g.down) : 0}%"></b><b class="d" style="width:${g.up + g.down ? (100 * g.down) / (g.up + g.down) : 0}%"></b></div></td><td class="n">${g.changed}</td><td class="n bp up">${g.up || ''}</td><td class="n bp down">${g.down || ''}</td>` +
+        `<td class="n">${g.min != null ? (g.min === g.max ? bps(g.min) : `${bps(g.min)} … ${bps(g.max)}`) : '–'}</td><td class="n">${g.added || g.removed ? `${g.added} / ${g.removed}` : '–'}</td><td>${g.verify ? '<span class="chip warn">verify</span>' : ''}</td></tr>`).join('') +
+      `</table><p class="muted small" style="margin:-6px 0 14px">Click a bank to see its cells below. "Verify": a move of ${D.large} bps or more, or cells newly published / removed – usually a new rate sheet or a changed page; confirm on the bank's page (Data status) before quoting.</p>`;
+    h += `<h3 style="font-size:14px;margin:4px 0 6px;color:var(--dark)">Largest moves</h3><div class="chart" id="cMoves"></div>`;
+    h += `<div class="tools" style="margin-top:14px"><label>Bank <select id="cfBank"><option value="">All banks</option>${banks.map((b) => `<option>${esc(b)}</option>`).join('')}</select></label>` +
+      `<label>Type <select id="cfKind"><option value="changed">Rate changed</option><option value="added,removed">New / removed cells</option><option value="">All</option></select></label>` +
+      `<label><input type="checkbox" id="cfLarge"> Only moves of ${D.large} bps or more</label><span class="muted small" id="cfCount"></span></div><div style="overflow-x:auto"><table class="t" id="cfTable"></table></div><button class="more" id="cfMore">Show all</button>`;
+    $('changesBody').innerHTML = h;
+    let all = false;
+    const draw = () => {
+      const b = $('cfBank').value, big = $('cfLarge').checked, kinds = $('cfKind').value;
+      const f = rows.filter((r) => (!b || r.bank === b) && (!big || r.large) && (!kinds || kinds.split(',').includes(r.kind)));
+      const show = all ? f : f.slice(0, 25);
+      $('cfCount').textContent = `${f.length} rate cell${f.length === 1 ? '' : 's'}`;
+      $('cfMore').style.display = f.length > 25 && !all ? '' : 'none';
+      $('cfTable').innerHTML = `<tr><th>Bank</th><th>Bank's slab</th><th>Standard slab</th><th>Period</th><th class="n">Previous</th><th class="n">Latest</th><th class="n">Change</th><th>Effective</th></tr>` +
+        show.map((r) => `<tr><td>${esc(r.bank)} <span class="muted small">${esc(r.product)}</span></td><td>${esc(r.slab)}</td><td class="muted small">${esc(r.std)}</td><td>${esc(r.tenor)}</td>` +
+          (r.kind === 'changed' ? `<td class="n">${pct(r.old)}</td><td class="n">${pct(r.new)}</td><td class="n bp ${r.bps > 0 ? 'up' : 'down'}">${bps(r.bps)}${r.large ? ' <span class="chip warn">verify</span>' : ''}</td>`
+            : r.kind === 'added' ? `<td class="n">–</td><td class="n">${pct(r.new)}</td><td class="n"><span class="chip grey">new</span></td>` : `<td class="n">${pct(r.old)}</td><td class="n">–</td><td class="n"><span class="chip warn">removed</span></td>`) +
+          `<td class="muted small" style="white-space:nowrap">${esc(r.eff)}</td></tr>`).join('');
+      document.querySelectorAll('#changesBody tr.click').forEach((tr) => tr.classList.toggle('on', tr.dataset.b === b));
+      moves(f.filter((r) => r.kind === 'changed'));
+    };
+    $('cfBank').onchange = () => { all = false; draw(); };
+    $('cfLarge').onchange = () => { all = false; draw(); };
+    $('cfKind').onchange = () => { all = false; draw(); };
+    if (!rows.some((r) => r.kind === 'changed')) $('cfKind').value = '';
+    $('cfMore').onclick = () => { all = true; draw(); };
+    document.querySelectorAll('#changesBody tr.click').forEach((tr) => (tr.onclick = () => { $('cfBank').value = $('cfBank').value === tr.dataset.b ? '' : tr.dataset.b; all = false; draw(); }));
+    draw();
+  }
+
+  // largest moves: diverging bars (green = rate up, red = rate down), biggest first
+  function moves(list) {
+    // one line per distinct move: the same bank, period and old -> new rate across several slabs / products is grouped
+    const grp = {};
+    list.forEach((r) => {
+      const k = [r.bank, r.tenor, r.bps].join('|');  // same bank, period and size of move = one line (products / slabs merged)
+      const g = (grp[k] ||= { bank: r.bank, tenor: r.tenor, old: r.old, new: r.new, bps: r.bps, std: r.std, eff: r.eff, slabs: [], products: new Set() });
+      if (!g.slabs.includes(r.slab)) g.slabs.push(r.slab);
+      g.products.add(r.product);
+    });
+    const short = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+    const top = Object.values(grp).map((g) => ({ ...g, product: [...g.products].join(' + '),
+      slab: g.slabs.length > 1 ? `${g.slabs.length} slabs` : short(g.slabs[0], 34), slabsFull: g.slabs.join('; ') }))
+      .sort((a, b) => Math.abs(b.bps) - Math.abs(a.bps) || b.slabs.length - a.slabs.length).slice(0, 10);
+    if (!top.length) { $('cMoves').innerHTML = '<div class="empty">No rate moved for this selection.</div>'; return; }
+    const W = 1000, rowH = 26, L = 420, H = top.length * rowH + 22, lim = Math.max(...top.map((r) => Math.abs(r.bps))), mid = L + (W - L) / 2;
+    const X = (v) => mid + (v / lim) * ((W - L) / 2 - 50);
+    let g = `<line x1="${mid}" x2="${mid}" y1="0" y2="${H - 18}" stroke="${C.dark}" stroke-width="1"/>`;
+    top.forEach((r, k) => {
+      const y = k * rowH + 4, up = r.bps > 0;
+      g += `<g class="mv" data-k="${k}"><rect x="0" y="${y - 3}" width="${W}" height="${rowH}" fill="transparent"/>` +
+        `<text x="${L - 10}" y="${y + 13}" text-anchor="end" style="fill:#3E4A44;font-size:12px"><tspan style="font-weight:600;fill:#1B2621">${esc(r.bank)}</tspan> · ${esc(r.slab)} · ${esc(short(r.tenor, 26))}</text>` +
+        `<rect x="${Math.min(mid, X(r.bps))}" y="${y}" width="${Math.max(2, Math.abs(X(r.bps) - mid))}" height="${rowH - 9}" rx="4" fill="${up ? C.green : C.red}"/>` +
+        `<text x="${up ? X(r.bps) + 6 : X(r.bps) - 6}" y="${y + 13}" text-anchor="${up ? 'start' : 'end'}" style="fill:${C.dark};font-weight:600;font-size:12px">${bps(r.bps)}</text></g>`;
+    });
+    g += `<text x="${mid}" y="${H - 4}" text-anchor="middle">0</text>`;
+    $('cMoves').innerHTML = svg(W, H, g);
+    $('cMoves').querySelectorAll('.mv').forEach((el) => {
+      const r = top[+el.dataset.k];
+      el.onmousemove = (ev) => showTip(`<b>${esc(r.bank)}</b> <span class="m">${esc(r.product)}</span><br>${esc(r.tenor)} · ${bps(r.bps)}` + (r.slabs.length === 1 ? `<br>${pct(r.old)} → ${pct(r.new)}` : '') +
+        `<br><span class="m">Bank's slab${r.slabs.length > 1 ? 's' : ''}: ${esc(r.slabsFull)}</span><br><span class="m">Effective ${esc(r.eff)}</span>`, ev);
+      el.onmouseleave = hideTip;
+    });
+  }
+
+  // ---------- data status
+  function sources() {
+    const s = D.sources, read = s.filter((x) => x.state === 'read').length;
+    const bad = s.filter((x) => x.state !== 'read');
+    $('sourcesSub').innerHTML = `${read} of ${s.length} official sources read today` + (bad.length ? ` · <span style="color:var(--red)">${bad.length} not read: ${bad.map((x) => esc(x.bank + ' ' + x.product)).join(', ')}</span>` : ' · all read');
+    const chip = { read: 'ok', cached: 'warn', failed: 'bad', not_checked: 'grey' };
+    const per = {}; s.forEach((x) => ((per[x.bank] ||= []).push(x.state)));
+    $('sourcesChips').innerHTML = Object.entries(per).map(([b, st]) => {
+      const c = st.every((v) => v === 'read') ? C.green : st.some((v) => v === 'read') ? '#E0A030' : C.red;
+      return `<span style="--c:${c}" title="${esc(st.join(', '))}">${esc(b)}</span>`;
+    }).join('');
+    $('sourcesTable').innerHTML = `<tr><th>Bank</th><th>Product</th><th>Today</th><th class="n">Rates</th><th>Effective</th><th>Last read</th><th>Details</th></tr>` +
+      s.map((x) => `<tr><td><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.bank)}</a></td><td class="muted">${esc(x.product)}</td><td><span class="chip ${chip[x.state]}">${esc(x.label)}</span></td>` +
+        `<td class="n">${x.rows || '–'}</td><td style="white-space:nowrap">${esc(x.eff || '–')}</td><td style="white-space:nowrap" class="muted">${esc(x.last)}</td><td class="muted small">${esc(x.msg)}</td></tr>`).join('');
+  }
+
+  // ---------- actions
+  function summaryText() {
+    const L = [`Corporate FD market report – ${document.querySelector('.when').textContent.split(' · ')[0]}`, document.querySelector('.status').textContent.trim()];
+    if (M) {
+      const s = sc(S.slab, S.tenor), what = `${M.slabs[S.slab]}, ${M.tenors[S.tenor]} (${S.product === 'callable' ? 'callable' : 'non-callable'})`;
+      L.push(M.sber_available && s.sb != null
+        ? `${what}: Sberbank ${pct(s.sb)} – rank ${s.rank} of ${s.n}, ${bps(s.gap)} vs market median ${pct(s.med)}; best other bank ${s.best || '–'} ${pct(s.max)}.`
+        : `${what}: Sberbank not read today; best rate ${pct(s.max)} (${s.best || '–'}), market median ${pct(s.med)}.`);
+    }
+    document.querySelectorAll('#insights .ins div').forEach((d) => L.push('• ' + d.textContent));
+    return L.join('\n') + '\n\nFull interactive report attached.';
+  }
+  $('btnCopy').onclick = async () => {
+    const txt = summaryText();
+    try { await navigator.clipboard.writeText(txt); } catch (e) { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    const b = $('btnCopy'), old = b.textContent; b.textContent = 'Copied ✓'; setTimeout(() => (b.textContent = old), 1600);
+  };
+  $('btnPrint').onclick = () => window.print();
+
+  if (M) { bankFilter(); render(); } else changes();
+  sources();
+  window.fdReport = { sc, S, peersAll, P, summaryText };  // read-only hook for the automated consistency check
+})();
+</script>
+</body>
+</html>

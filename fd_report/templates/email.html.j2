@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ r.subject }}</title></head>
+<body style="margin:0;padding:0;background:#F4F7F5;font-family:Segoe UI,Calibri,Arial,sans-serif;color:#16231C;">
+{% set tone = {'ok': ('#E8F5EC', '#21A038'), 'warn': ('#FDF3E1', '#8A5A00'), 'bad': ('#FBEAE8', '#C8463D')}[r.tone] %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F7F5;"><tr><td align="center" style="padding:16px 8px;">
+<table role="presentation" width="680" cellpadding="0" cellspacing="0" style="max-width:680px;width:100%;background:#FFFFFF;border:1px solid #D6EBDD;border-radius:8px;">
+  <tr><td style="background:#0E2F22;padding:18px 22px;border-radius:8px 8px 0 0;">
+    <div style="color:#7ED39A;font-size:11px;font-weight:bold;letter-spacing:2px;">SBERBANK INDIA · CORPORATE DEPOSITS</div>
+    <div style="color:#FFFFFF;font-size:21px;font-weight:bold;margin-top:4px;">Corporate FD Market Intelligence</div>
+    <div style="color:#CFE6D6;font-size:12.5px;">Daily report · {{ nice_day(r.day) }} · Live data from official bank sources</div>
+  </td></tr>
+  <tr><td style="padding:16px 22px 0;">
+    <div style="background:{{ tone[0] }};border-radius:6px;padding:10px 12px;font-size:13.5px;"><b style="color:{{ tone[1] }};">{{ r.status_title }}.</b> {{ r.status_text }}</div>
+  </td></tr>
+  <tr><td style="padding:12px 22px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    {% for v, l, t in r.kpis %}
+      <td width="25%" style="padding:4px;"><div style="border:1px solid #D6EBDD;border-radius:6px;padding:8px;text-align:center;">
+        <div style="font-size:18px;font-weight:bold;color:{{ {'ok': '#21A038', 'warn': '#8A5A00', 'bad': '#C8463D', 'info': '#2C5C93'}.get(t, '#0E2F22') }};">{{ v }}</div>
+        <div style="font-size:11px;color:#5B6B62;">{{ l }}</div></div></td>
+    {% endfor %}
+    </tr></table>
+  </td></tr>
+  {% if r.market_kpis %}
+  <tr><td style="padding:6px 22px 0;">
+    <div style="font-size:11px;font-weight:bold;letter-spacing:1px;color:#5B6B62;">SBERBANK TODAY{% if r.market %} – {{ r.market.band }}, {{ r.market.tenor_label }}{% endif %}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    {% for l, v, sub, t in r.market_kpis %}
+      <td width="{{ (100 / r.market_kpis|length)|int }}%" style="padding:4px;vertical-align:top;"><div style="border:1px solid {{ '#21A038' if t == 'accent' else '#D6EBDD' }};border-radius:6px;padding:8px;">
+        <div style="font-size:10.5px;color:#5B6B62;font-weight:bold;">{{ l }}</div>
+        <div style="font-size:16px;font-weight:bold;color:{{ {'up': '#21A038', 'down': '#C8463D', 'warn': '#8A5A00'}.get(t, '#0E2F22') }};">{{ v }}</div>
+        <div style="font-size:10px;color:#5B6B62;">{{ sub }}</div></div></td>
+    {% endfor %}
+    </tr></table>
+  </td></tr>
+  {% endif %}
+  <tr><td style="padding:14px 22px 0;">
+    <div style="font-size:15px;font-weight:bold;color:#0E2F22;">Summary</div>
+    <ul style="margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.5;">{% for line in r.summary %}<li style="margin:3px 0;">{{ line }}</li>{% endfor %}</ul>
+  </td></tr>
+  {% set ch = r.changes %}
+  <tr><td style="padding:14px 22px 0;">
+    <div style="font-size:15px;font-weight:bold;color:#0E2F22;">Rate changes</div>
+    {% if ch is not none and ch|length %}
+      {% if cid.get('changes') %}<img src="cid:{{ cid['changes'] }}" alt="Rate changes in basis points" width="636" style="width:100%;max-width:636px;margin:6px 0;">{% endif %}
+      {% if ch|length > 15 %}
+      <table role="presentation" width="100%" cellpadding="5" cellspacing="0" style="border-collapse:collapse;font-size:12.5px;">
+        <tr style="background:#E8F5EC;"><th align="left">Bank</th><th align="right">Rates changed</th><th align="right">Up / down</th><th align="right">Range (bps)</th><th align="right">New / removed</th></tr>
+        {% for g in r.change_summary %}<tr style="border-bottom:1px solid #EEF3EF;"><td>{{ g.bank }} {{ g.product }}{% if g.verify %} <span style="color:#8A5A00;font-size:11px;">(verify)</span>{% endif %}</td>
+          <td align="right">{{ g.changed }}</td><td align="right">{{ g.up }} / {{ g.down }}</td><td align="right" style="white-space:nowrap;">{% if g.changed %}{{ g.min_bps|bps }} … {{ g.max_bps|bps }}{% else %}–{% endif %}</td><td align="right">{{ g.added }} / {{ g.removed }}</td></tr>{% endfor %}
+      </table>
+      <div style="font-size:12px;color:#5B6B62;">Every changed cell is listed in the attached report.</div>
+      {% else %}
+      <table role="presentation" width="100%" cellpadding="5" cellspacing="0" style="border-collapse:collapse;font-size:12.5px;">
+        <tr style="background:#E8F5EC;"><th align="left">Bank</th><th align="left">Slab</th><th align="left">Tenure</th><th align="right">Previous</th><th align="right">Latest</th><th align="right">Change</th></tr>
+        {% for c in ch.head(15).itertuples() %}
+        <tr style="border-bottom:1px solid #EEF3EF;"><td>{{ c.bank }} {{ c.product }}</td><td>{{ c.std_slabs or c.amt_label }}</td><td>{{ c.tenor_label }}</td>
+          <td align="right">{{ c.old_rate|pct }}</td><td align="right">{{ c.new_rate|pct }}</td>
+          <td align="right" style="color:{{ '#21A038' if (c.change_bps or 0) > 0 else '#C8463D' }};font-weight:bold;white-space:nowrap;">{% if c.kind == 'changed' %}{{ '%+g'|format(c.change_bps) }} bps{% else %}{{ 'new' if c.kind == 'added' else 'removed' }}{% endif %}</td></tr>
+        {% endfor %}
+      </table>
+      {% endif %}
+    {% elif r.status in ('not_today', 'never') %}
+      <div style="font-size:13.5px;color:#8A5A00;">No Live check ran today, so no change detection was possible.</div>
+    {% elif not r.snap.baseline_id %}
+      <div style="font-size:13.5px;">First approved check – changes will be reported from the next check.</div>
+    {% else %}
+      <div style="font-size:13.5px;color:#21A038;"><b>No rate changes detected</b> in the sources read today.</div>
+    {% endif %}
+  </td></tr>
+  {% if r.outcomes.unavailable %}
+  <tr><td style="padding:14px 22px 0;">
+    <div style="font-size:15px;font-weight:bold;color:#C8463D;">Sources unavailable today</div>
+    <ul style="margin:6px 0 0;padding-left:20px;font-size:13px;">{% for c in r.outcomes.unavailable %}<li>{{ c.bank }} {{ c.product }} – {{ c.label }}{% if c.last_success %} (last read fresh {{ c.last_success|when }}){% endif %}</li>{% endfor %}</ul>
+  </td></tr>
+  {% endif %}
+  {% if cid.get('ranking') %}
+  <tr><td style="padding:14px 22px 0;">
+    <div style="font-size:15px;font-weight:bold;color:#0E2F22;">Bank comparison – {{ r.market.band }}, {{ r.market.tenor_label }}</div>
+    <img src="cid:{{ cid['ranking'] }}" alt="Rates of every bank at the headline slab and tenor" width="636" style="width:100%;max-width:636px;margin:6px 0;">
+  </td></tr>
+  {% endif %}
+  <tr><td style="padding:14px 22px 18px;font-size:12px;color:#5B6B62;">
+    The full report with the competitive heatmap, tenor comparison, Sberbank's 12-slab pricing and data-quality details is attached (open it in any browser).
+    Figures are computed by the application from the banks' official pages; the historical Raw workbook is not used.
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>

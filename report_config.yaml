@@ -1,0 +1,34 @@
+# Corporate FD Market Report - settings.
+# No secrets here. The SMTP password (only needed for automatic sending) goes in the environment as REPORT_SMTP_PASSWORD.
+
+mvp_path: ../FD_Rate_Analysis_MVP   # the MVP folder (relative to this folder, or a full path)
+
+refresh:
+  run_before_report: true       # get new data first (the MVP's Live refresh: every bank's official page / PDF)
+  retries: 1                    # extra attempt if the refresh crashes or times out
+  retry_wait_minutes: 2
+  timeout_minutes: 45
+
+report:
+  output_dir: reports           # relative to this folder
+  open_when_done: true          # open the report in the browser at the end
+  headline_amount_cr: 10        # slab the report opens on (₹10–12.5 Cr); readers can pick any slab with the filters
+  headline_tenor_days: 365      # period the report opens on; readers can pick any period
+  policy: callable              # product compared for each bank (same default as the dashboard)
+  large_move_bps: 50            # changes at or above this are flagged "verify"
+  compare_with: validated       # validated = previous day's validated check (local use)
+                                # approved  = last approved (published) data only
+
+email:
+  mode: draft                   # draft = ready-to-send .eml for manual sharing (default); smtp = automatic, after approval
+  approved_by: ""               # named business owner who approved automatic sending (required for smtp)
+  sender: ""
+  to: []
+  cc: []
+  smtp_host: ""
+  smtp_port: 587
+  smtp_user: ""
+  use_starttls: true            # TLS with certificate verification; never switched off
+  retries: 3
+  retry_wait_seconds: 60
+  attach_full_report: true

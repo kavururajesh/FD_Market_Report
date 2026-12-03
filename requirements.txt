@@ -1,0 +1,3 @@
+# The report runs in the same Python environment as the MVP (it uses the MVP's packages) plus:
+matplotlib>=3.8      # charts (SVG in the report, PNG in the e-mail)
+jinja2>=3.1          # HTML templates
